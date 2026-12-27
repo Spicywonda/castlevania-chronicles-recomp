@@ -16,7 +16,7 @@ jobs:
           - os: windows-latest
             rid: win-x64
             exe: UpdaterFixture.exe
-          - os: macos-14
+          - os: macos-15
             rid: osx-arm64
             exe: UpdaterFixture
           - os: ubuntu-latest
