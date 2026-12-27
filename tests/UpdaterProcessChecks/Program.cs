@@ -12,7 +12,7 @@ if(args.Length>0 && args[0]=="--update-ack") {
  UpdateHelper.Acknowledge(args);await Task.Delay(5000);return 0;
 }
 if(args.Length>0 && args[0] is "--apply-update" or "--recover-update")return UpdateHelper.HandleArguments(args)??1;
-if(args.Length==0)return 0; // A rolled-back fixture starts and exits normally.
+if(args.Length==0)return 0;
 if(args[0]!="--suite")return 2;
 var scratch=Path.Combine(Path.GetTempPath(),"Chronicles update test % ü "+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(scratch);scratch=InstallationLease.CanonicalRoot(scratch);
 var self=Environment.ProcessPath!;if(Path.GetFileNameWithoutExtension(self)=="dotnet")throw new Exception("Publish the process fixture first");
@@ -46,6 +46,6 @@ try {
   if(!OperatingSystem.IsMacOS()&&File.ReadAllText(Path.Combine(root,"my-card.sav"))!="preserve")throw new Exception("User save changed");
   Console.WriteLine(interrupted?"PASS interrupted helper recovery stops the recorded launcher and restores the old version":broken?"PASS native startup failure restores previous installation":"PASS copied native helper installs and receives startup acknowledgement");
  }
- await Task.Delay(5500); // Fixture acknowledged launchers finish; Windows can then clean their binaries.
+ await Task.Delay(5500);
 }finally {try{Directory.Delete(scratch,true);}catch(IOException){}}
 return 0;

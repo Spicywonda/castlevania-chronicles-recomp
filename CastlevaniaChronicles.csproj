@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <ApplicationIcon>launcher/DesktopLauncher/Assets/AppIcon.ico</ApplicationIcon>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -8,6 +9,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="launcher/DesktopLauncher/Assets/AppIcon.png" LogicalName="Chronicles.AppIcon.png" />
     <Compile Include="Program.cs" />
     <ProjectReference Include="launcher/LauncherCore/LauncherCore.csproj" />
     <Compile Include="generated/**/*.cs" />
@@ -20,5 +22,7 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/scripts/patch-contact-invincibility.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/scripts/patch-sound-bank-wait.py&quot;" />
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/scripts/patch-extras.py&quot;" />
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/scripts/patch-game-options.py&quot;" />
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/scripts/patch-stage-layers.py&quot;" />
   </Target>
 </Project>

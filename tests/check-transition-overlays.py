@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TransitionOverlayChecks(unittest.TestCase):
     def test_all_stage_entries_are_registered(self):
-        # Main's eight-entry table at 0x80010000 selects these entrypoints.
         entries = [(171,57,0x801021F4),(228,66,0x8010154C),(294,56,0x80101BCC),
                    (350,56,0x80101794),(406,55,0x8010148C),(461,55,0x80101A04),
                    (516,66,0x80102254),(582,68,0x801026BC)]

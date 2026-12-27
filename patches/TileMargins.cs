@@ -5,15 +5,16 @@ namespace Chronicles;
 
 public static class TileMargins
 {
-    private readonly record struct Call(uint Background, uint OrderingTable, uint Depth, uint EmptyPage, int UvExtent, uint PacketStart, uint PreviousHead);
+    private readonly record struct Call(uint Background, uint OrderingTable, uint Depth, uint EmptyPage, int UvExtent, bool Translucent, uint PacketStart, uint PreviousHead);
     private static readonly Stack<Call> _calls = new();
 
+    public static void BeforeTranslucent(CpuContext cpu, IMemory memory) => Before(cpu, memory, 31, true);
     public static void Before31(CpuContext cpu, IMemory memory) => Before(cpu, memory, 31);
     public static void Before32(CpuContext cpu, IMemory memory) => Before(cpu, memory, 32);
-    private static void Before(CpuContext cpu, IMemory memory, int uvExtent)
+    private static void Before(CpuContext cpu, IMemory memory, int uvExtent, bool translucent = false)
     {
-        _calls.Push(Widescreen.CanExtend(memory) && cpu.RA >= 0x80100000 && cpu.RA < 0x8011C800
-            ? new(cpu.A0, cpu.A1, cpu.A2 & 0xFFFF, cpu.A3 & 0xFF, uvExtent,
+        _calls.Push(Widescreen.CanExtend(memory) && Widescreen.IsStageDraw(memory, cpu.RA)
+            ? new(cpu.A0, cpu.A1, cpu.A2 & 0xFFFF, cpu.A3 & 0xFF, uvExtent, translucent,
                 memory.ReadU32(0x80097CA8),
                 memory.ReadU32(memory.ReadU32(cpu.A1 + 4) + (cpu.A2 & 0xFFFF) * 4)) : default);
     }
@@ -34,10 +35,7 @@ public static class TileMargins
         var firstRow = scrollY >> 5;
         var packet = memory.ReadU32(0x80097CA8);
         var ot = memory.ReadU32(call.OrderingTable + 4) + call.Depth * 4;
-        // Original 9x9 drawing can read past a map edge. Those packets are
-        // hidden by the 4:3 viewport but become visible in the extra margins.
-        // Rebuild only this call's links, preserving packet storage and order.
-        if ((firstOriginal < 0 || firstOriginal + 9 > columns || firstRow < 0 || firstRow + 9 > rows) &&
+        if ((firstOriginal < 0 || firstOriginal + 9 > columns || (!call.Translucent && (firstRow < 0 || firstRow + 9 > rows))) &&
             packet >= call.PacketStart && (packet - call.PacketStart) % 40 == 0)
         {
             uint head = call.PreviousHead & 0xFFFFFF;
@@ -47,18 +45,21 @@ public static class TileMargins
                 int y = Math.Min((short)memory.ReadU16(p + 10), (short)memory.ReadU16(p + 26));
                 int worldX = x + scrollX;
                 int worldY = y - (short)memory.ReadU16(bg + 6) + scrollY;
-                if (worldX < 0 || worldX >= columns * 32 || worldY < 0 || worldY >= rows * 32)
+                if (worldX < 0 || worldX >= columns * 32 || (!call.Translucent && (worldY < 0 || worldY >= rows * 32)))
                     continue;
                 memory.WriteU32(p, 0x09000000 | head);
                 head = p & 0xFFFFFF;
             }
             memory.WriteU32(ot, head);
         }
-        for (var row = Math.Max(0, firstRow); row < Math.Min(rows, firstRow + 9); row++)
+        int startRow = call.Translucent ? firstRow : Math.Max(0, firstRow);
+        int endRow = call.Translucent ? firstRow + 9 : Math.Min(rows, firstRow + 9);
+        for (var row = startRow; row < endRow; row++)
         for (var column = first; column <= last; column++)
         {
             if (column >= firstOriginal && column < firstOriginal + 9) continue;
-            var tile = tiles + (uint)((row * columns + column) * 8);
+            int mapRow = call.Translucent ? ((row % rows) + rows) % rows : row;
+            var tile = tiles + (uint)((mapRow * columns + column) * 8);
             var page = memory.ReadU16(tile + 6);
             if (page == call.EmptyPage && memory.ReadU16(tile) == 0) continue;
             int x = column * 32 - scrollX;
@@ -66,10 +67,10 @@ public static class TileMargins
             var flags = memory.ReadU16(tile + 4);
             int x0 = x, x1 = x + 32, y0 = y, y1 = y + 32;
             if ((flags & 2) != 0) (x0, x1) = (x1, x0);
-            if ((flags & 1) != 0) (y0, y1) = (y1, y0);
+            if (!call.Translucent && (flags & 1) != 0) (y0, y1) = (y1, y0);
             var u = memory.ReadU8(tile); var v = memory.ReadU8(tile + 1);
             memory.WriteU32(packet, 0x09000000 | (memory.ReadU32(ot) & 0xFFFFFF));
-            memory.WriteU32(packet + 4, 0x2C000000 | (memory.ReadU32(bg + 16) & 0xFFFFFF));
+            memory.WriteU32(packet + 4, (call.Translucent ? 0x2E000000u : 0x2C000000u) | (memory.ReadU32(bg + 16) & 0xFFFFFF));
             WriteVertex(memory, packet + 8, x0, y0, u, v, memory.ReadU16(tile + 2));
             WriteVertex(memory, packet + 16, x1, y0, u + call.UvExtent, v, page);
             WriteVertex(memory, packet + 24, x0, y1, u, v + call.UvExtent, 0);

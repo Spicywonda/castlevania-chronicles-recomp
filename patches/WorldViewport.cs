@@ -2,20 +2,28 @@ using RecompOne.Runtime.Memory;
 
 namespace Chronicles;
 
-// Rendering-only framing for the verified outdoor room. Game camera and actor
-// state remain untouched; only newly emitted world primitive coordinates move.
 public static class WorldViewport
 {
     public static int Shift(IMemory memory)
     {
-        if (!Widescreen.CanExtend(memory) || memory.ReadU8(0x800592D0) != 0) return 0;
-        if (memory.ReadU32(0x8010AC44) != 0x8010AC54 || memory.ReadU16(0x8010AC56) != 32) return 0;
-        int camera = (short)memory.ReadU16(0x80059248);
-        if (camera < 0 || camera > 768) return 0;
-        return camera - Math.Clamp(camera, 43, 725);
+        return Widescreen.CanExtend(memory) ? ShiftAt(memory, (short)memory.ReadU16(0x80059248)) : 0;
     }
 
-    public static Scope Begin(IMemory memory) => new(memory, Shift(memory));
+    public static int ShiftAt(IMemory memory, int camera)
+    {
+        int left = (int)memory.ReadU32(0x80059300);
+        int right = (int)memory.ReadU32(0x80059308);
+        if (left == 0 && right == 0 && memory.ReadU8(0x800592C4) == 0 &&
+            memory.ReadU8(0x800592D0) == 0 && memory.ReadU32(0x8010AC44) == 0x8010AC54 &&
+            memory.ReadU16(0x8010AC56) == 32)
+            right = 1024;
+        if (left < 0 || right < 256 || right > 32768 || left > camera || camera > right - 256) return 0;
+        if (right - left < 342) return camera - (left + (right - left - 256) / 2);
+        return camera - Math.Clamp(camera, left + 43, right - 299);
+    }
+
+    [ThreadStatic] private static int depth;
+    public static Scope Begin(IMemory memory) => new(memory, depth == 0 ? Shift(memory) : 0);
     public readonly struct Scope : IDisposable
     {
         private readonly IMemory _memory;
@@ -24,11 +32,13 @@ public static class WorldViewport
         public Scope(IMemory memory, int shift)
         {
             _memory = memory; _shift = shift;
+            if (shift != 0) depth++;
             _start = shift == 0 ? 0 : memory.ReadU32(0x80097CA8);
         }
         public void Dispose()
         {
             if (_shift == 0) return;
+            depth--;
             uint end = _memory.ReadU32(0x80097CA8);
             if (end < _start || end - _start > 0x20000) return;
             for (uint p = _start; p < end;)
@@ -44,8 +54,6 @@ public static class WorldViewport
 
     private static void Translate(IMemory memory, uint command, uint end, int shift)
     {
-        // Validate the full packet before modifying it. Texture page/draw state
-        // commands may precede a primitive in the same DMA packet.
         Span<uint> coordinates = stackalloc uint[64];
         int count = 0;
         while (command < end)

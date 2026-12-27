@@ -105,7 +105,7 @@ Check($"Terrain margins draw real neighboring columns with UV extent {extent}", 
     }
     Require(m.ReadU32(0x80014008) == 0x15050, "Additional tiles are not linked into the ordering table");
 });
-Check("Sprite margins preserve original mode and stateful actor handlers", () =>
+Check("Sprite margins allow known handlers and preserve original mode", () =>
 {
     var m = new PSMemory();
     m.WriteU8(0x80059286,15);
@@ -117,11 +117,13 @@ Check("Sprite margins preserve original mode and stateful actor handlers", () =>
     RecompOne.Runtime.Hle.Display.WideAspect = 16f / 9f;
     Require(Widescreen.SpriteMarginFor(m) == 43, "Stage sprites still use the old viewport");
     Require(Widescreen.ActorMargin(m, actor) == 43, "Pure sprite handler still culled");
-    foreach (uint handler in new uint[] { 0x800221C8, 0x80022204, 0x80022218, 0 })
+    foreach (uint handler in new uint[] { 0x800221C8, 0x80022204, 0x80022218 })
     {
         m.WriteU32(0x800107A8, handler);
-        Require(Widescreen.ActorMargin(m, actor) == 0, "Stateful or unknown handler was widened");
+        Require(Widescreen.ActorMargin(m, actor) == 43, "Known handler still culled");
     }
+    m.WriteU32(0x800107A8, 0);
+    Require(Widescreen.ActorMargin(m, actor) == 0, "Unknown handler was widened");
     m.WriteU32(0x800107A8, 0x800221F0);
     Require(Widescreen.ActorMargin(m, actor) == 43, "Pickup sprite handler still culled");
     Widescreen.Enabled = false;
@@ -130,7 +132,7 @@ Check("Sprite margins preserve original mode and stateful actor handlers", () =>
     RecompOne.Runtime.Hle.Display.WideAspect = 0;
     Require(Widescreen.ActorMargin(m, actor) == 0, "Menu bounds changed");
 });
-foreach (var context in new[] { (Stage: (byte)0, State: (byte)0), ((byte)0, (byte)8), ((byte)0, (byte)25), ((byte)1, (byte)15), ((byte)7, (byte)20) })
+foreach (var context in new[] { (Stage: (byte)0, State: (byte)0), ((byte)0, (byte)8), ((byte)0, (byte)25), ((byte)8, (byte)15), ((byte)255, (byte)20), ((byte)7, (byte)8) })
 Check($"Unsupported stage/state {context.Item1}/{context.Item2} leaves backgrounds and packets untouched", () =>
 {
     var m = new PSMemory();
@@ -143,7 +145,7 @@ Check($"Unsupported stage/state {context.Item1}/{context.Item2} leaves backgroun
     m.WriteU16(0x80012002,20); m.WriteU16(0x80012004,1); m.WriteU32(0x80012008,0x80013000);
     m.WriteU32(c.A1+4,0x80014000); m.WriteU32(0x80097CA8,0x80015000);
     Widescreen.Enabled=true;
-    RecompOne.Runtime.Hle.Display.WideAspect=16f/9f; // stale previous frame must not authorize writes
+    RecompOne.Runtime.Hle.Display.WideAspect=16f/9f;
     var before=m.Ram.ToArray();
     Widescreen.BeforeBackground(c,m);
     Require(before.SequenceEqual(m.Ram.ToArray()),"Unsupported background was widened");

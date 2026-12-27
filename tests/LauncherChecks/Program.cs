@@ -24,6 +24,33 @@ var root = Path.Combine(Path.GetTempPath(), "chronicles-launcher-checks-" + Guid
 Directory.CreateDirectory(root);
 try
 {
+    Check("RecompLauncher keeps both processes and locks inside its library", () =>
+    {
+        var path=Path.Combine(root,"Library with spaces","recompdata");
+        var old=Environment.GetEnvironmentVariable("RECOMPLAUNCHER_DATA");
+        var flag=Environment.GetEnvironmentVariable("RECOMPLAUNCHER");
+        var standalone=Environment.GetEnvironmentVariable("CHRONICLES_DATA_DIR");
+        try
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER","1");
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER_DATA",path);
+            Environment.SetEnvironmentVariable("CHRONICLES_DATA_DIR",root);
+            Require(LauncherStorage.Managed && LauncherStorage.DataDirectory==path,"Wrong managed data folder");
+            var start=GameLaunch.CreateStartInfo("game","my disc.cue",LauncherStorage.DataDirectory);
+            Require(start.WorkingDirectory==path && start.Environment["CHRONICLES_DATA_DIR"]==path,"Child storage mismatch");
+            Require(ChroniclesLauncher.Updates.InstallationLease.StateDirectory(root)==Path.Combine(path,"updater"),"Wrong lock path");
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER_DATA",null);
+            Require(LauncherStorage.Managed,"Missing data path enabled updates");
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER",null);
+            Require(!LauncherStorage.Managed && LauncherStorage.DataDirectory==root,"Standalone fallback failed");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER_DATA",old);
+            Environment.SetEnvironmentVariable("RECOMPLAUNCHER",flag);
+            Environment.SetEnvironmentVariable("CHRONICLES_DATA_DIR",standalone);
+        }
+    });
     Check("Portable launcher and runtime share movable storage", () =>
     {
         var install = Path.Combine(root, "Game");
@@ -54,6 +81,18 @@ try
         File.WriteAllText(file, "FILE missing.bin BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
         var result = DiscSelection.Validate(file);
         Require(!result.IsValid && result.Error is not null, "Malformed CUE was accepted");
+    });
+    Check("CUE with tab-separated tracks is accepted", () =>
+    {
+        File.WriteAllBytes(Path.Combine(root, "game.bin"), new byte[2352]);
+        var cue = Path.Combine(root, "game.cue");
+        File.WriteAllText(cue, "FILE game.bin BINARY\nTRACK\t01 MODE2/2352\nINDEX 01 00:00:00\n");
+        Require(DiscSelection.Validate(cue).IsValid, "Tab-separated track rejected");
+    });
+    Check("Invalid saved path requests a new disc", () =>
+    {
+        File.WriteAllText(Path.Combine(root, "launcher.json"), """{"DiscPath":"bad\u0000path"}""");
+        Require(LauncherStorage.LoadSelectedPath(root) is null, "Invalid path accepted");
     });
     Check("Selected path survives reload", () =>
     {

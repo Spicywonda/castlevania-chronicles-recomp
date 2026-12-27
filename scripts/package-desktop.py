@@ -58,17 +58,19 @@ for p in package.rglob('*'):
     assert not p.is_symlink() and p.suffix.lower() not in {'.cue','.bin','.iso','.chd','.sav','.mcr'},f'Unexpected user data: {p}'
 (runtime/'README.txt').write_text(f'''CASTLEVANIA CHRONICLES RECOMP — {version}
 
-Open Play, choose your USA SLUS-01384 CUE or CHD, then click Play.
+Open Play and choose your USA SLUS-01384 CUE or CHD. The game starts automatically.
 Keep a CUE and its referenced BIN files together. You can also drop the CUE/CHD onto the launcher.
 The selected disc is remembered. No .NET installation is required.
 Starting a game prepares its code before opening the game window; allow a few seconds.
 This preparation runs once per process and is not repeated by Hard Reset.
 Keep the runtime folder alongside Play. Do not move individual files out of it.
-Open logs in the launcher reveals run.log, validate.log and your settings.
-During play, press F1, open Controls > Keyboard and gamepad...
+Run Play --setup with the game closed to change the disc, import a card or view logs.
+Press Start to pause. Choose CONTROLS to remap the keyboard, mouse or gamepad.
 Select Keyboard or Gamepad, click a binding and press the new key or button.
 Changes are saved automatically. Reset defaults restores the selected input device.
-During play, press F1 to show the menu bar and open Cheats.
+Press Start during play or choose RECOMP OPTION in the original options screen.
+Choose CHEATS to toggle individual cheats or disable all. Start resumes play.
+F8 toggles experimental 16:9 in stages 1-8. Menus and movies stay in 4:3.
 Invincibility, infinite health, hearts and lives are optional and start disabled each session.
 Cheats pause during transitions and stage-clear scoring.
 Invincibility prevents contact damage and knockback without freezing player state.
@@ -84,11 +86,14 @@ Windows, macOS and Linux include the same cheat, respawn and Hard Reset fixes.
 The launcher and in-game menus start in English.
 Audio queue/restart diagnostics are included in run.log.
 
-This preview includes all eight stage overlay entries. Full-game compatibility
+Version 2.0 includes all eight stage overlay entries. Full-game compatibility
 and the post-boss transition on Windows and Linux still require gameplay testing.
 No game data is included.
 ''',encoding='utf-8')
-# The manifest owns distributed files only; no saves, ROMs, or user settings.
+profile = root/'recomplauncher.json'
+programs = json.loads(profile.read_text())['start']['program']
+assert [p for p in programs if (package/p).exists()] == [app.name if mac else launcher_name]
+shutil.copyfile(profile, package/'recomplauncher.json')
 install_root = app if mac else package
 manifest_files = sorted(p for p in install_root.rglob('*') if p.is_file())
 (install_root/('Contents/Resources/install-manifest.json' if mac else 'install-manifest.json')).write_text(json.dumps({

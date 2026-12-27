@@ -7,10 +7,6 @@ public static class OrderingTableFix
 {
     private static int _reported;
 
-    // GsSortClear owns two reusable FILL packets. A respawn can submit an OT
-    // whose head already is that buffer's clear packet. AddPrim would replace
-    // the packet's next pointer with itself, losing the rest of the chain.
-    // Keep the existing link; GsSortClear has already updated color/geometry.
     public static bool BeforeAddPrim(CpuContext cpu, IMemory memory)
     {
         if (cpu.RA != 0x80041230u || cpu.A1 is not (0x80097B28u or 0x80097B38u)) return true;

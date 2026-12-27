@@ -18,7 +18,6 @@ public static class UpdateHelper {
  }
  private static void CopyHelper(string tx){
   var source=Environment.ProcessPath??throw new IOException("Launcher executable could not be located.");
-  // A framework-dependent dotnet invocation is a development build, not an installable launcher.
   if(Path.GetFileNameWithoutExtension(source).Equals("dotnet",StringComparison.OrdinalIgnoreCase))throw new IOException("Automatic installation requires a packaged launcher.");
   var dest=Path.Combine(tx,OperatingSystem.IsWindows()?"UpdateHelper.exe":"UpdateHelper");File.Copy(source,dest,true);if(!OperatingSystem.IsWindows())File.SetUnixFileMode(dest,File.GetUnixFileMode(source));
  }
@@ -32,7 +31,6 @@ public static class UpdateHelper {
   var root=InstallationLease.CanonicalRoot(AppContext.BaseDirectory);var pending=Pending(root);
   if(!File.Exists(pending))return null;
   var requestPath=File.ReadAllText(pending);var old=ReadRequest(requestPath);if(old.InstallationRoot!=root)throw new InvalidDataException("Recovery installation mismatch.");
-  // Another helper may still be waiting for startup acknowledgement. Do not race it.
   using(var lease=InstallationLease.TryAcquire(root)){if(lease==null)throw new IOException("An update is in progress. Try again shortly.");}
   using var self=Process.GetCurrentProcess();var request=old with{ParentPid=self.Id,ParentStartUtc=self.StartTime.ToUniversalTime()};File.WriteAllText(requestPath,JsonSerializer.Serialize(request));
   LaunchHelper(requestPath,true,request.TransactionDirectory);return 0;

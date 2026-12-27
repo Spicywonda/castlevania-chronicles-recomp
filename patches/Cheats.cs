@@ -6,8 +6,6 @@ using RecompOne.Runtime.Memory;
 
 namespace Chronicles;
 
-// SLUS-01384 only. Data addresses are verified against the player initialization
-// and stage dispatch code. No MIPS instructions or disc bytes are modified.
 public static class Cheats
 {
     private const int Health = 1, Hearts = 2, Lives = 4, Invincible = 8;
@@ -20,7 +18,6 @@ public static class Cheats
 
     public static bool Invincibility { get => IsEnabled(Invincible); set => Set(Invincible, value); }
 
-    // Called only at the original contact immunity branch; never changes RAM or timers.
     public static bool IgnoreContact(IMemory memory) => Invincibility
         && memory.ReadU8(0x800592C4) < 8
         && memory.ReadU8(0x80059286) is 15 or 20
@@ -69,7 +66,6 @@ public static class Cheats
             .Text(() => "Changes apply during play. Session only.");
     }
 
-    // Run on the game thread, never on the UI thread. UI toggles only update a mask.
     public static void BeforeVSync(CpuContext cpu, IMemory memory)
     {
         if (Volatile.Read(ref _enabled) == 0) return;
@@ -83,8 +79,6 @@ public static class Cheats
         if (enabled == 0) return;
         var stage = memory.ReadU8(0x800592C4);
         if (stage >= Stages.Length || overlay != Stages[stage]) return;
-        // The stage dispatch tables use 15 for normal play and 20 for the boss.
-        // All other states (including the heart/time score tally) must progress normally.
         if (memory.ReadU8(0x80059286) is not (15 or 20)) return;
         if ((enabled & Health) != 0 && memory.ReadU8(0x8005A822) is > 0 and <= 16)
             memory.WriteU8(0x8005A822, 16);

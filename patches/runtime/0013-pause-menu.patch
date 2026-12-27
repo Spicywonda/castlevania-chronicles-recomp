@@ -1,0 +1,19 @@
+--- a/RecompOne.Runtime/Host/Window/HostWindow.cs
++++ b/RecompOne.Runtime/Host/Window/HostWindow.cs
+@@ -627,6 +627,8 @@
+         }
+     }
+ 
++    public static Action? DrawGameMenu;
++
+     private static void OnRender(double dt)
+     {
+         var gl = _gl!;
+@@ -681,6 +683,7 @@
+         DrawDockspace();
+         PanelManager.DrawPanels();
+         PopupManager.Draw();
++        DrawGameMenu?.Invoke();
+         gl.BindFramebuffer(FramebufferTarget.Framebuffer, 0);
+         gl.Viewport(0, 0, (uint)fbDef.X, (uint)fbDef.Y);
+         _imgui.Render();

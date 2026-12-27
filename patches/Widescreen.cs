@@ -19,7 +19,7 @@ public static class Widescreen
         int type = memory.ReadU8(actor + 1) - 12;
         if (type < 0 || type >= 25) return 0;
         var handler = memory.ReadU32(0x800107A8 + (uint)type * 4);
-        return handler is 0x800221DC or 0x800221F0 ? (uint)SpriteMarginFor(memory) : 0;
+        return handler is 0x800221DC or 0x800221F0 or 0x80022218 or 0x800221C8 or 0x80022204 ? (uint)SpriteMarginFor(memory) : 0;
     }
     private static volatile bool _enabled;
     private static bool _initialized;
@@ -37,7 +37,7 @@ public static class Widescreen
         {"strings": {
           "chronicles.graphics": {"en": "Graphics"},
           "chronicles.widescreen": {"en": "Widescreen (16:9, experimental)"},
-          "chronicles.widescreen.hint": {"en": "Shows more scenery in supported first-stage gameplay. Menus, videos and other stages stay 4:3. Side-edge rendering is still experimental."}
+          "chronicles.widescreen.hint": {"en": "Shows more scenery in stages 1-8. Menus and videos stay 4:3. Side-edge rendering is still experimental."}
         }}
         """);
         MenuRegistry.Menu("chronicles.graphics").After("chronicles.controls")
@@ -62,21 +62,32 @@ public static class Widescreen
         ConfigManager.SaveView(PanelManager.Panels);
     }
 
+    private static readonly string[] Stages = ["stage1","stage2","stage3","stage4","stage5","stage6","stage7","stage8"];
+    private static readonly uint[] StageSizes = [0x1C800,0x21000,0x1C000,0x1C000,0x1B800,0x1B800,0x21000,0x22000];
+
+    public static bool IsStageDraw(IMemory memory, uint address)
+    {
+        int stage = memory.ReadU8(0x800592C4);
+        return stage < Stages.Length && address >= 0x80100000 && address - 0x80100000 < StageSizes[stage];
+    }
+
     private static bool IsSupportedGameplay(IMemory memory) =>
-        memory.ReadU8(0x800592C4) == 0 && memory.ReadU8(0x80059286) is >= 15 and <= 22;
+        memory.ReadU8(0x800592C4) < 8 && memory.ReadU8(0x80059286) is >= 15 and <= 22;
 
     public static bool CanExtend(IMemory memory) =>
         Enabled && Display.WideAspect > 0 && IsSupportedGameplay(memory);
 
     public static void BeforeVSync(IMemory memory)
     {
-        Display.WideAspect = Enabled && IsSupportedGameplay(memory) && Dispatcher.ActiveNames.Contains("stage1") ? 16f / 9f : 0;
+        var active = Enabled && IsSupportedGameplay(memory) ? Dispatcher.ActiveNames : Array.Empty<string>();
+        Display.WideAspect = active.Length > 0 && active[^1] == Stages[memory.ReadU8(0x800592C4)]
+            ? 16f / 9f : 0;
     }
 
     public static void BeforeBackground(CpuContext cpu, IMemory memory)
     {
         var p = cpu.A0;
-        if (!CanExtend(memory) || cpu.RA < 0x80100000 || cpu.RA >= 0x8011C800 ||
+        if (!CanExtend(memory) || !IsStageDraw(memory, cpu.RA) ||
             memory.ReadU16(p + 8) != 256 || (memory.ReadU32(p) & 0x80000000) != 0)
         {
             _backgrounds.Push(default);
@@ -85,9 +96,6 @@ public static class Widescreen
         var x = memory.ReadU16(p + 4);
         var scroll = memory.ReadU16(p + 12);
         var shift = WorldViewport.Shift(memory);
-        // GsSortFastBg wraps its map coordinates, including negative scroll.
-        // Parallax scroll advances more slowly than the camera: clamping this
-        // margin to scroll leaves a widening uncovered strip at the left edge.
         var left = 43 + shift;
         _backgrounds.Push((p, x, 256, scroll));
         memory.WriteU16(p + 4, (ushort)(x - left));

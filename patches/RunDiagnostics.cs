@@ -6,8 +6,6 @@ using RecompOne.Runtime.Memory;
 
 namespace Chronicles;
 
-// Diagnostic-only observation: RAM is read on the game thread. The sampler
-// reads an immutable snapshot, so it cannot interfere with game memory.
 public static class RunDiagnostics
 {
     public sealed record Snapshot(long At, byte State, byte Stage, byte Room, byte Health,
@@ -41,8 +39,6 @@ public static class RunDiagnostics
         var jit = JitInfo.GetCompilationTime(currentThread: true);
         var gcPause = GC.GetTotalPauseDuration();
         var gap = _lastVSyncAt < 0 ? 0 : now - _lastVSyncAt;
-        // Observe every call, before the snapshot throttle. VSync gaps include
-        // intentional waits and are not equivalent to rendered frame times.
         if (gap >= 50)
         {
             var pending = Volatile.Read(ref _hitch);
@@ -60,7 +56,6 @@ public static class RunDiagnostics
         var old = _logged;
         var current = Capture(cpu, memory);
         Volatile.Write(ref _latest, current);
-        // At most four state messages per second, even for an erroneous state loop.
         if (current.At - _lastStateLog < 250) return;
         if (old is null || old.State != current.State || old.Stage != current.Stage ||
             old.Room != current.Room || old.Cheats != current.Cheats || (old.Health == 0) != (current.Health == 0))
@@ -87,8 +82,6 @@ public static class RunDiagnostics
             if (Interlocked.Exchange(ref _sampling, 1) != 0) return;
             try
             {
-                // Log on the sampler, never on the game thread. Retain only the
-                // largest gap per sampler interval to bound memory and log volume.
                 var hitch = Interlocked.Exchange(ref _hitch, null);
                 if (hitch is not null)
                     Console.WriteLine(FormattableString.Invariant(

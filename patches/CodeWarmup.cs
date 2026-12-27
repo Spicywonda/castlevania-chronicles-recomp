@@ -4,9 +4,6 @@ using System.Runtime.CompilerServices;
 
 namespace Chronicles;
 
-// Prepare generated code without executing it or accessing game memory. Called
-// before boot so first-use compilation does not interrupt gameplay. SDK methods
-// and later tiered optimizations may still compile during execution.
 public static class CodeWarmup
 {
     private static readonly object Gate = new();

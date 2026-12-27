@@ -1,0 +1,57 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "Spicywonda/castlevania-chronicles-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Castlevania Chronicles USA (SLUS-01384) — .cue or .chd",
+      "help": "For a BIN/CUE dump select the .cue and keep all referenced .bin tracks beside it.",
+      "formats": [{"type": "file", "extensions": ["cue", "chd"]}],
+      "check": {"iso9660": "SLUS_013.84"}
+    }
+  ],
+  "start": {
+    "program": ["Castlevania Chronicles.app", "Play.exe", "Play"],
+    "args": ["{input:game}"],
+    "opens": "game"
+  },
+  "system": {
+    "macos": {"version": "14.0", "graphics": {"opengl": "4.1"}},
+    "windows": {"graphics": {"opengl": "3.3"}},
+    "linux": {"graphics": {"opengl": "3.3"}}
+  },
+  "saves": ["{data}/carda.sav", "{data}/cardb.sav"],
+  "config": [{"format": "ini", "file": [{"path": "{data}/interface.ini"}]}],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Fullscreen", "group": "Display",
+      "defaults": {"RecompOne/Fullscreen": "False"},
+      "choices": [
+        {"label": "Off", "set": {"RecompOne/Fullscreen": "False"}},
+        {"label": "On", "set": {"RecompOne/Fullscreen": "True"}}
+      ]
+    },
+    {
+      "id": "widescreen", "label": "Gameplay aspect ratio", "group": "Display",
+      "help": "Widescreen is experimental. Menus and movies stay in 4:3.",
+      "defaults": {"RecompOne/Chronicles.Widescreen": "False"},
+      "choices": [
+        {"label": "4:3", "set": {"RecompOne/Chronicles.Widescreen": "False"}},
+        {"label": "16:9", "set": {"RecompOne/Chronicles.Widescreen": "True"}}
+      ]
+    },
+    {
+      "id": "vsync", "label": "Vertical sync", "group": "Display",
+      "defaults": {"RecompOne/VSync": "False"},
+      "choices": [
+        {"label": "Off", "set": {"RecompOne/VSync": "False"}},
+        {"label": "On", "set": {"RecompOne/VSync": "True"}}
+      ]
+    }
+  ],
+  "folders": {"logs": [{"path": "{data}"}], "mods": [{"path": "{data}/mods"}]},
+  "actions": [{"id": "mods", "label": "Open Mods Folder", "open": "mods"}],
+  "exit_codes": {"2": "Select the USA disc (SLUS-01384) in Easy Setup. Check that every BIN referenced by the CUE is present."}
+}

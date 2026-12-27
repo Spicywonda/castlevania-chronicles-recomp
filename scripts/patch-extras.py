@@ -16,7 +16,6 @@ old = '    public static void func_800145E4(CpuContext c, IMemory m)\n    {'
 inject('main.cs', old, old+'\n        if (c.RA == 0x80109DCCu && RecompOne.Runtime.Dispatch.Dispatcher.ActiveNames.Contains("boot")) Chronicles.Extras.PresentGallery(c, m);', 'Chronicles.Extras.PresentGallery')
 old = '    public static void func_800289E8(CpuContext c, IMemory m)\n    {'
 inject('main.cs', old, old+'\n        Chronicles.Extras.BeginMovie(c.A0);', 'Chronicles.Extras.BeginMovie')
-# Match the unique movie input call using its return address, preserving PGXP instrumentation.
 p = root / 'generated/main.cs'
 s = p.read_text()
 a = s.index('        c.RA = 0x80028CE4u;')

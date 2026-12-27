@@ -1,0 +1,37 @@
+--- a/RecompOne.Runtime/Host/InputManager.cs
++++ b/RecompOne.Runtime/Host/InputManager.cs
+@@ -347,10 +347,14 @@
+         B(cfg.Down, Controller.Down);
+         B(cfg.Left, Controller.Left);
+         B(cfg.Right, Controller.Right);
++        if (ReferenceEquals(cfg, ConfigManager.Game.Keys) && DesktopMenu != null) return DesktopMenu(s);
+ 
+         return s;
+     }
+ 
++    public static Func<ushort, ushort>? DesktopMenu;
++    public static Vector2 OutputPosition, OutputSize;
++    public static bool OutputHovered;
+     private static bool HasAnyKey(KeyBindings cfg)
+     {
+         return cfg.Cross.Length > 0 || cfg.Circle.Length > 0 || cfg.Square.Length > 0 || cfg.Triangle.Length > 0 ||
+--- a/RecompOne.Runtime/Host/Window/Panels/Debug/OutputPanel.cs
++++ b/RecompOne.Runtime/Host/Window/Panels/Debug/OutputPanel.cs
+@@ -31,6 +31,7 @@
+         ImGui.SetNextWindowSize(new Vector2(640, 480), ImGuiCond.FirstUseEver);
+         ImGui.PushStyleColor(ImGuiCol.WindowBg, new Vector4(0f, 0f, 0f, 1f));
+ 
++        InputManager.OutputHovered = false;
+         var visible = ImGui.Begin(this.Title());
+         IsDocked = ImGui.IsWindowDocked();
+ 
+@@ -48,6 +49,9 @@
+             var offset = (avail - imageSize) * 0.5f;
+             ImGui.SetCursorPos(ImGui.GetCursorPos() + offset);
+             ImGui.Image((nint)_texId, imageSize);
++            InputManager.OutputPosition = ImGui.GetItemRectMin();
++            InputManager.OutputSize = imageSize;
++            InputManager.OutputHovered = ImGui.IsItemHovered();
+         }
+ 
+         ToastNotifications.Draw();

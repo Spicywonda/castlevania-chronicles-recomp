@@ -72,6 +72,7 @@ public static class BootDiagnostics
 
     public static void BeforeVSync(CpuContext cpu, IMemory memory)
     {
+        DesktopMenus.Frame(memory);
         Widescreen.BeforeVSync(memory);
         RunDiagnostics.BeforeVSync(cpu, memory);
         Cheats.BeforeVSync(cpu, memory);

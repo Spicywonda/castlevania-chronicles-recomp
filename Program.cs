@@ -47,6 +47,7 @@ Console.WriteLine($"[Storage] {dataDirectory}");
 ConfigManager.Load();
 GameRuntime.Defaults(view =>
 {
+    view.HideTopBar = true;
     if (string.IsNullOrWhiteSpace(view.Language))
         view.Language = "en";
 });
@@ -66,6 +67,20 @@ var exitCode = 0;
 Chronicles.Widescreen.Initialize();
 Chronicles.Cheats.Initialize();
 Chronicles.Controls.Initialize();
+if (!OperatingSystem.IsMacOS())
+{
+    using var icon = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Chronicles.AppIcon.png")!;
+    using var bytes = new MemoryStream();
+    icon.CopyTo(bytes);
+    RecompOne.Runtime.Host.HostWindow.SetIcon(bytes.ToArray());
+}
+RecompOne.Runtime.Host.HostWindow.DrawGameMenu = Chronicles.PauseMenu.Draw;
+if (OperatingSystem.IsMacOS())
+    RecompOne.Runtime.Host.HostWindow.DrawGameMenu = () => {
+        RecompOne.Runtime.Host.HostWindow.DrawGameMenu = Chronicles.PauseMenu.Draw;
+        Chronicles.MacDockIcon.Apply();
+        Chronicles.PauseMenu.Draw();
+    };
 using var performanceDiagnostics = Chronicles.RunDiagnostics.Start();
 GameRuntime.Run(() =>
 {
@@ -73,10 +88,11 @@ GameRuntime.Run(() =>
     try
     {
         Chronicles.CodeWarmup.Prepare();
-        Recompiled.Entry.Run(memory, cuePath, "Castlevania Chronicles — Development");
+        Recompiled.Entry.Run(memory, cuePath, "Castlevania Chronicles");
     }
     catch (RecompOne.Runtime.HardResetSignal)
     {
+        Chronicles.GameOptions.EndPause();
         throw;
     }
     catch (Exception error)

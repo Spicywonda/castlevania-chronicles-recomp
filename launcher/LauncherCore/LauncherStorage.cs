@@ -6,7 +6,14 @@ public static class LauncherStorage
 {
     private sealed record Settings(string? DiscPath);
 
-    public static string DataDirectory => Environment.GetEnvironmentVariable("CHRONICLES_DATA_DIR") is { Length: > 0 } custom
+    public static string? ManagedDirectory =>
+        Environment.GetEnvironmentVariable("RECOMPLAUNCHER_DATA") is { Length: > 0 } path && Path.IsPathFullyQualified(path)
+            ? Path.GetFullPath(path) : null;
+
+    public static bool Managed => ManagedDirectory != null || Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
+
+    public static string DataDirectory => ManagedDirectory ?? DefaultDirectory;
+    private static string DefaultDirectory => Environment.GetEnvironmentVariable("CHRONICLES_DATA_DIR") is { Length: > 0 } custom
         ? Path.GetFullPath(custom)
         : PortableDirectory(AppContext.BaseDirectory) ?? (OperatingSystem.IsMacOS()
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "Castlevania Chronicles Recomp")
@@ -30,7 +37,7 @@ public static class LauncherStorage
             var disc = JsonSerializer.Deserialize<Settings>(File.ReadAllText(path))?.DiscPath;
             return string.IsNullOrEmpty(disc) ? null : Path.GetFullPath(disc, dataDirectory);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException)
         {
             return null;
         }

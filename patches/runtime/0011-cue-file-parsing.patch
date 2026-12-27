@@ -1,0 +1,51 @@
+diff --git a/RecompOne.Runtime/Cdrom/Disc/CueBinImage.cs b/RecompOne.Runtime/Cdrom/Disc/CueBinImage.cs
+index 7642f62..d69acf0 100644
+--- a/RecompOne.Runtime/Cdrom/Disc/CueBinImage.cs
++++ b/RecompOne.Runtime/Cdrom/Disc/CueBinImage.cs
+@@ -143,13 +143,17 @@ public sealed class CueBinImage : IDiscImage
+ 
+         foreach (var raw in File.ReadLines(cuePath))
+         {
+-            var line = raw.Trim();
++            var line = raw.Trim().Replace('\t', ' ');
+             if (line.StartsWith("FILE ", StringComparison.OrdinalIgnoreCase))
+             {
+-                var a = line.IndexOf('"') + 1;
+-                var b = line.LastIndexOf('"');
++                var entry = line[5..].TrimStart();
++                var quoted = entry.StartsWith('"');
++                var end = quoted ? entry.IndexOf('"', 1) : entry.IndexOf(' ');
++                var start = quoted ? 1 : 0;
++                if (end <= start || end + 1 >= entry.Length || entry[(end + 1)..].Trim().Length == 0)
++                    throw new InvalidDataException("Invalid FILE entry in CUE sheet.");
+                 if (currentFile != null && File.Exists(currentFile)) fileBaseSectors += FileLength(currentFile) / 2352;
+-                currentFile = Path.Combine(dir, line[a..b]);
++                currentFile = Path.Combine(dir, entry[start..end]);
+                 indexZero = null;
+             }
+             else if (line.StartsWith("TRACK ", StringComparison.OrdinalIgnoreCase))
+@@ -158,13 +162,18 @@ public sealed class CueBinImage : IDiscImage
+                 trackNum = int.Parse(p[1]);
+                 mode = p[2];
+             }
+-            else if (line.StartsWith("INDEX 00 ", StringComparison.OrdinalIgnoreCase))
++            else if (line.StartsWith("INDEX ", StringComparison.OrdinalIgnoreCase))
+             {
+-                indexZero = MsfToSectors(line[9..].Trim());
+-            }
+-            else if (line.StartsWith("INDEX 01 ", StringComparison.OrdinalIgnoreCase))
+-            {
+-                var sectorsWithinFile = MsfToSectors(line[9..].Trim());
++                var fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
++                if (fields.Length < 3 || currentFile == null)
++                    throw new InvalidDataException("Invalid INDEX entry in CUE sheet.");
++                if (fields[1] == "00")
++                {
++                    indexZero = MsfToSectors(fields[2]);
++                    continue;
++                }
++                if (fields[1] != "01") continue;
++                var sectorsWithinFile = MsfToSectors(fields[2]);
+                 var sectorSize = GetSectorSize(mode);
+                 var startLba = (int)(fileBaseSectors + sectorsWithinFile);
+                 _tracks.Add(new Track(

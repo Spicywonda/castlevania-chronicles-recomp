@@ -19,7 +19,6 @@ for asset in assets: assert asset.is_file(),asset
 checksums=folder/f'SHA256SUMS-{version}.txt'
 checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in assets))
 assets.append(checksums)
-# Drafts are invisible to the launcher's stable-release lookup until all assets verify.
 subprocess.run(['gh','release','create','v'+version,*map(str,assets),'--repo',repo,'--verify-tag','--draft','--title',f'Castlevania Chronicles Recomp {version}','--notes-file',str(notes)],check=True)
 release=json.loads(run('gh','api',f'repos/{repo}/releases/tags/v{version}'))
 assert release['draft'] and release['author']['login']=='Spicywonda'

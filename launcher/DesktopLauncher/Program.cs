@@ -10,7 +10,7 @@ using Silk.NET.OpenGL;
 using Silk.NET.OpenGL.Extensions.ImGui;
 using Silk.NET.Windowing;
 
-try { return UpdateHelper.HandleArguments(args) ?? RunLauncher(args); }
+try { return LauncherStorage.Managed ? RunLauncher(args) : UpdateHelper.HandleArguments(args) ?? RunLauncher(args); }
 catch (Exception e) {
     var folder = LauncherStorage.DataDirectory;
     Directory.CreateDirectory(folder);
@@ -23,8 +23,6 @@ static int RunLauncher(string[] args) {
 using var launcherLease = InstallationLease.TryAcquireLauncher(InstallationLease.CanonicalRoot(AppContext.BaseDirectory));
 if (launcherLease is null) return 0;
 var runtime = Path.Combine(AppContext.BaseDirectory, "runtime");
-// Silk's loader does not search the single-file extraction directory.
-// Reuse the same native libraries shipped with the game.
 ((Silk.NET.Core.Loader.DefaultPathResolver)Silk.NET.Core.Loader.PathResolver.Default)
     .Resolvers.Add(name => new[] { Path.Combine(runtime, Path.GetFileName(name)) });
 var options = WindowOptions.Default with {
@@ -32,7 +30,7 @@ var options = WindowOptions.Default with {
     WindowBorder = WindowBorder.Fixed, VSync = true, FramesPerSecond = 30, UpdatesPerSecond = 30,
     API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.ForwardCompatible, new APIVersion(3, 3))
 };
-using var window = Window.Create(options);
+
 GL? gl = null;
 uint artworkTexture = 0;
 uint logoTexture = 0;
@@ -40,10 +38,10 @@ Vector2 logoSize = default;
 ImGuiController? ui = null;
 IInputContext? input = null;
 var disc = (args.FirstOrDefault()?.StartsWith("--") == true ? null : args.FirstOrDefault()) ?? LauncherStorage.LoadSelectedPath(LauncherStorage.DataDirectory) ?? "";
-var status = "Select your disc to get started.";
+var status = "";
 var error = false;
 Task<int>? session = null;
-bool validating = false;
+bool selected = false;
 var data = LauncherStorage.DataDirectory;
 using var updateLifetime = new CancellationTokenSource();
 using var updateHttp = ReleaseClient.CreateHttpClient();
@@ -55,11 +53,62 @@ var accent = new Vector4(.78f,.24f,.30f,1);
 var muted = new Vector4(.57f,.59f,.65f,1);
 
 void Fail(string message) { status = message; error = true; }
+var pendingUpdate = Path.Combine(InstallationLease.StateDirectory(AppContext.BaseDirectory), "ready-next-launch");
+int StartGame()
+{
+    updates.SetGameRunning(true);
+    try {
+        return GameSession.RunAsync(GameLaunch.CreateStartInfo(game, disc, data),
+            Path.Combine(data, "run.log")).GetAwaiter().GetResult();
+    } finally {
+        updates.SetGameRunning(false);
+        updateLifetime.Cancel();
+        if (updates.Status.Phase == UpdatePhase.Ready)
+            File.WriteAllText(pendingUpdate, "ready");
+    }
+}
+
+if (!LauncherStorage.Managed) UpdateHelper.Acknowledge(args);
+var check = LauncherStorage.Managed ? Task.CompletedTask : updates.StartAsync(updateLifetime.Token);
+if (!LauncherStorage.Managed && args.Length == 0 && File.Exists(pendingUpdate))
+{
+    File.Delete(pendingUpdate);
+    if (check.Wait(TimeSpan.FromSeconds(3)) && updates.InstallIfReadyAsync(updateLifetime.Token).GetAwaiter().GetResult())
+        return 0;
+}
+if (args.FirstOrDefault() != "--setup" && disc.Length > 0)
+{
+    Play();
+    if (session is not null)
+    {
+        if (session.GetAwaiter().GetResult() == 0)
+        {
+            RememberDisc();
+            return StartGame();
+        }
+        session = null;
+        Fail("Could not read the USA disc. Please select it again.");
+    }
+    if (LauncherStorage.Managed && args.Length > 0)
+    {
+        Directory.CreateDirectory(data);
+        File.WriteAllText(Path.Combine(data,"run.log"),status);
+        Console.Error.WriteLine(status);
+        return File.Exists(game) ? 2 : 1;
+    }
+}
+
+using var window = Window.Create(options);
+void RememberDisc()
+{
+    if (LauncherStorage.LoadSelectedPath(data) != disc)
+        LauncherStorage.SaveSelectedPath(data, disc);
+}
 void Browse() {
     try {
         using var dialog = new NativeFileDialog().SelectFile().AddFilter("PlayStation disc", "cue,chd");
         if (dialog.Open(out string? path, File.Exists(disc) ? Path.GetDirectoryName(disc) : null) == DialogResult.Okay && path is not null) {
-            disc = path; status = "Ready to play."; error = false;
+            disc = path; Play();
         }
     } catch (Exception e) { Fail(e.Message); }
 }
@@ -70,8 +119,7 @@ void Play() {
     if (!File.Exists(game)) { Fail("Game files are missing. Extract the entire download and try again."); return; }
     try {
         disc = selection.Path!;
-        LauncherStorage.SaveSelectedPath(data, disc);
-        status = "Checking disc..."; error = false; validating = true;
+        status = "Checking disc..."; error = false;
         session = GameSession.RunAsync(GameLaunch.CreateValidationStartInfo(game, disc, data), Path.Combine(data,"validate.log"));
     } catch (Exception e) { Fail(e.Message); session = null; }
 }
@@ -79,7 +127,6 @@ void ImportCard() {
     try {
         using var dialog = new NativeFileDialog().SelectFile().AddFilter("PlayStation memory card", "sav,mcr,mcd");
         if (dialog.Open(out string? path, null) != DialogResult.Okay || path is null) return;
-        // Respect a custom slot-one path already selected in the game settings.
         var destination = Path.Combine(data, "carda.sav");
         var settingsPath = Path.Combine(data, "settings.json");
         if (File.Exists(settingsPath)) {
@@ -147,24 +194,21 @@ window.Load += () => {
         style.Colors[(int)ImGuiCol.ButtonHovered] = new Vector4(.21f,.22f,.27f,1);
         style.Colors[(int)ImGuiCol.ButtonActive] = new Vector4(.26f,.27f,.32f,1);
     });
-    UpdateHelper.Acknowledge(args);
-    _ = updates.StartAsync(updateLifetime.Token);
-    window.FileDrop += paths => { if (session is null && updates.Status.Phase != UpdatePhase.Installing && paths.Length > 0) { disc = paths[0]; status = "Ready to play."; error = false; } };
+
+    window.FileDrop += paths => { if (session is null && updates.Status.Phase != UpdatePhase.Installing && paths.Length > 0) { disc = paths[0]; Play(); } };
 };
 window.Render += delta => {
     if (session is { IsCompleted: true }) {
         try {
             var code = session.GetAwaiter().GetResult(); session = null;
-            if (validating && code == 0) {
-                validating = false; status = "Game is running.";
-                session = GameSession.RunAsync(GameLaunch.CreateStartInfo(game,disc,data),Path.Combine(data,"run.log"));
-                window.WindowState = WindowState.Minimized;
-            } else {
-                window.WindowState = WindowState.Normal;
-                if (code != 0) Fail(validating ? "Disc could not be opened. Open logs for details." : $"Game stopped (code {code}). Open logs to share run.log.");
-                else { status = "Ready to play again."; error = false; }
+            if (code == 0) {
+                RememberDisc();
+                selected = true;
+                window.Close();
+                return;
             }
-        } catch (Exception e) { session = null; window.WindowState = WindowState.Normal; Fail(e.Message); }
+            Fail("Could not read this disc. Select the USA edition (SLUS-01384).");
+        } catch (Exception e) { session = null; Fail(e.Message); }
     }
     updates.SetGameRunning(session is not null);
     if (installing is { IsCompleted: true }) { if (installing.GetAwaiter().GetResult()) { window.Close(); return; } installing = null; }
@@ -188,36 +232,48 @@ window.Render += delta => {
         draw.AddRectFilledMultiColor(new Vector2(artLeft,size.Y-130),size,clear,clear,shade,shade);
     }
     const float contentWidth = 480;
-    ImGui.TextColored(accent,"PLAYSTATION RECOMPILATION");
-    var logoDisplaySize = new Vector2(300, 300 * logoSize.Y / logoSize.X);
-    var logoPosition = new Vector2(36 + (contentWidth-logoDisplaySize.X)/2, 52);
+    var gold = new Vector4(.88f,.73f,.48f,1);
+    var logoDisplaySize = new Vector2(320, 320 * logoSize.Y / logoSize.X);
+    var logoPosition = new Vector2(36 + (contentWidth-logoDisplaySize.X)/2, 18);
     draw.AddImage((nint)logoTexture, logoPosition, logoPosition+logoDisplaySize);
-    ImGui.SetCursorPosY(268);
-    ImGui.TextColored(muted,"Your disc. The classic, on your desktop.");
-    ImGui.SetCursorPosY(312);
-    ImGui.TextUnformatted("GAME DISC"); ImGui.SameLine(); ImGui.TextColored(muted,"USA  /  CUE + BIN or CHD");
+    void Center(string text, float y, Vector4 color) {
+        ImGui.SetCursorPos(new Vector2(36+(contentWidth-ImGui.CalcTextSize(text).X)/2,y));
+        ImGui.TextColored(color,text);
+    }
+    uint line = ImGui.ColorConvertFloat4ToU32(new Vector4(.88f,.73f,.48f,.42f));
+    draw.AddLine(new Vector2(46,258),new Vector2(170,258),line);
+    draw.AddLine(new Vector2(382,258),new Vector2(506,258),line);
+    Center("G A M E   D I S C", 249, gold);
+    Center("Choose your original PlayStation disc image.", 292, Vector4.One);
+    Center("USA  /  SLUS-01384     ·     CUE + BIN  or  CHD", 320, muted);
+    ImGui.SetCursorPos(new Vector2(76,364));
     ImGui.BeginDisabled(session is not null || updates.Status.Phase == UpdatePhase.Installing);
-    ImGui.SetNextItemWidth(contentWidth - 124);
-    ImGui.InputTextWithHint("##disc", "Choose or drop your disc image here", ref disc, 4096);
-    ImGui.SameLine(); if (ImGui.Button("Browse",new Vector2(112,46))) Browse();
-    ImGui.SetCursorPosY(405);
-    ImGui.PushStyleColor(ImGuiCol.Button,accent);
-    ImGui.PushStyleColor(ImGuiCol.ButtonHovered,new Vector4(.9f,.30f,.36f,1));
-    ImGui.PushStyleColor(ImGuiCol.ButtonActive,new Vector4(.64f,.18f,.24f,1));
-    if (ImGui.Button(session is not null ? "Running..." : "Play",new Vector2(contentWidth,52))) Play();
-    ImGui.PopStyleColor(3); ImGui.EndDisabled();
-    ImGui.SetCursorPosY(475);
-    ImGui.PushTextWrapPos(36+contentWidth); ImGui.TextColored(error ? new Vector4(1,.48f,.48f,1) : muted,status); ImGui.PopTextWrapPos();
-    ImGui.SetCursorPosY(size.Y-54);
+    ImGui.PushStyleColor(ImGuiCol.Button,new Vector4(.63f,.10f,.17f,1));
+    ImGui.PushStyleColor(ImGuiCol.ButtonHovered,accent);
+    ImGui.PushStyleColor(ImGuiCol.ButtonActive,new Vector4(.48f,.07f,.12f,1));
+    if (ImGui.Button(session is null ? "Select disc image" : "Checking disc...",new Vector2(400,54))) Browse();
+    ImGui.PopStyleColor(3);
+    ImGui.EndDisabled();
+    if (error || status.StartsWith("Memory card")) {
+        ImGui.SetCursorPos(new Vector2(46,434));
+        ImGui.PushTextWrapPos(506);
+        ImGui.TextColored(error ? new Vector4(1,.55f,.55f,1) : gold,status);
+        ImGui.PopTextWrapPos();
+    } else {
+        Center("Or drop your .cue or .chd file here", 436, muted);
+        Center("Next time, the game will open automatically.", 475, gold);
+    }
+    ImGui.SetCursorPos(new Vector2(36,530));
+    ImGui.BeginDisabled(session is not null || updates.Status.Phase == UpdatePhase.Installing);
+    if (ImGui.SmallButton("Import memory card")) ImportCard();
+    ImGui.SameLine();
     if (ImGui.SmallButton("Open logs")) OpenLogs();
-    ImGui.SameLine(); ImGui.BeginDisabled(session is not null || updates.Status.Phase == UpdatePhase.Installing);
-    if (ImGui.SmallButton("Import card (slot 1)")) ImportCard();
     ImGui.EndDisabled();
     UpdatePanel.Draw(updates, updateLifetime.Token);
     ImGui.End(); ui.Render();
 };
 window.Closing += () => {
-    updateLifetime.Cancel();
+    if (!selected) updateLifetime.Cancel();
     ui?.Dispose(); ui = null;
     input?.Dispose(); input = null;
     if (artworkTexture != 0) { gl?.DeleteTexture(artworkTexture); artworkTexture = 0; }
@@ -231,7 +287,6 @@ catch (Exception e) {
     Console.Error.WriteLine(e);
     return 1;
 }
-finally { updateLifetime.Cancel(); if (session is not null) { try { session.GetAwaiter().GetResult(); } catch { } } ui?.Dispose(); input?.Dispose(); if (artworkTexture != 0) gl?.DeleteTexture(artworkTexture); if (logoTexture != 0) gl?.DeleteTexture(logoTexture); gl?.Dispose(); }
-return 0;
-
+finally { if (!selected) updateLifetime.Cancel(); if (session is not null) { try { session.GetAwaiter().GetResult(); } catch { } } ui?.Dispose(); input?.Dispose(); if (artworkTexture != 0) gl?.DeleteTexture(artworkTexture); if (logoTexture != 0) gl?.DeleteTexture(logoTexture); gl?.Dispose(); }
+return selected ? StartGame() : 0;
 }

@@ -11,7 +11,7 @@ public static class InstallationLease {
   return Path.TrimEndingDirectorySeparator(resolved);
  }
  public static string StateDirectory(string installationRoot){
-  if (LauncherStorage.PortableDirectory(installationRoot) is { } portable) {
+  if ((LauncherStorage.ManagedDirectory ?? LauncherStorage.PortableDirectory(installationRoot)) is { } portable) {
    var state = Path.Combine(portable, "updater");
    Directory.CreateDirectory(state);
    return state;

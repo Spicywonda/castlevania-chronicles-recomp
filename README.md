@@ -2,90 +2,76 @@
   <img src="docs/images/recomp-poster.png" alt="Castlevania Chronicles Recomp" width="100%">
 </p>
 
-<p align="center">
-  A desktop recompilation of Castlevania Chronicles for Windows, macOS and Linux.<br>
-  <strong>Bring your own USA disc. Choose it in the launcher. Press Play.</strong>
-</p>
+# Castlevania Chronicles Recomp 2.0
 
-<p align="center">
-  <a href="https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/tag/v0.3.10">Download 0.3.10</a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#controls-and-cheats">Controls &amp; cheats</a> ·
-  <a href="https://github.com/Spicywonda/castlevania-chronicles-recomp/issues">Report an issue</a>
-</p>
+Play the US PlayStation release of *Castlevania Chronicles* on Windows, macOS and Linux. Version 2.0 brings display settings, control remapping and cheats into the game. Pause during a stage to change them without leaving your run.
 
-## Launcher updates
-
-The **0.3.10** launcher checks for newer normal releases at startup, downloads in the background and restarts when idle. **Later** postpones installation; failed startup restores the previous version. Older launchers require one manual download. See [auto-update details](docs/auto-updates.md).
+[Release notes](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/tag/v2.0.0) · [First launch](#first-launch) · [Controls](#controls) · [Saves](#saves-and-updates) · [Report a problem](#reporting-a-problem)
 
 ## Download
 
-**0.3.10 is a normal release.** Full-game compatibility is still being tested. Users on 0.3.9 must download this version manually once to get automatic updates.
+**You need your own US disc image (SLUS-01384).** The game disc is not included. Each package includes the .NET runtime.
 
-| Platform | Download |
-| --- | --- |
-| Windows x64 | [ZIP](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v0.3.10/CastlevaniaChronicles-0.3.10-win-x64.zip) |
-| macOS Apple Silicon | [ZIP](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v0.3.10/CastlevaniaChronicles-0.3.10-osx-arm64.zip) |
-| Linux x64 | [tar.gz](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v0.3.10/CastlevaniaChronicles-0.3.10-linux-x64.tar.gz) |
+| Platform | Download 2.0.0 | Open after extraction |
+| --- | --- | --- |
+| Windows · x64 | [Windows ZIP](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v2.0.0/CastlevaniaChronicles-2.0.0-win-x64.zip) | `Play.exe` |
+| macOS 14+ · Apple Silicon | [macOS ZIP](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v2.0.0/CastlevaniaChronicles-2.0.0-osx-arm64.zip) | `Castlevania Chronicles.app` |
+| Linux · x64 | [Linux tar.gz](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v2.0.0/CastlevaniaChronicles-2.0.0-linux-x64.tar.gz) | `./Play` |
 
-Packages include the .NET runtime. A separate .NET installation is not required.
-[SHA-256 checksums](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v0.3.10/SHA256SUMS-0.3.10.txt) are provided with the release.
+[SHA-256 checksums](https://github.com/Spicywonda/castlevania-chronicles-recomp/releases/download/v2.0.0/SHA256SUMS-2.0.0.txt) · Platform guides for [Windows](docs/windows.md), [macOS](docs/macos.md) and [Linux](docs/linux.md)
 
-## Getting started
+## First launch
 
-1. Download your platform's package and extract it into a new folder.
-2. Open **Play** on Windows/Linux, or **Castlevania Chronicles.app** on macOS.
-3. Select your **USA SLUS-01384** disc image: CUE/BIN or CHD. Keep the CUE and its referenced BIN files together.
-4. Press **Play**. The first launch prepares the game code before opening the game window; allow a few seconds.
+1. Extract the entire archive into a writable folder. On Windows and Linux, keep `runtime` beside `Play`.
+2. Open the application and select or drop your `.cue` or `.chd` file. For a multi-track dump, select the CUE and keep all referenced BIN files together.
+3. Wait for disc verification and code preparation. The game starts automatically. Future launches use the saved path while the disc remains accessible.
 
-The launcher remembers your disc. You can also drag a CUE or CHD onto it.
-Keep the `runtime` folder beside `Play` on Windows and Linux.
-On Linux, optionally run `./install-desktop.sh` from the extracted folder to add the launcher and its icon to your application menu. Keep that folder in place after registering it.
+**Using RecompLauncher?** The packages include an [Easy Setup profile](recomplauncher.json). Choose your disc in [RecompLauncher](https://recomplauncher.com/game/castlevania-chronicles-recomp). It manages updates and keeps the game's settings, logs, mods and memory cards in its own `recompdata` folder.
 
-Detailed guides: [Windows](docs/windows.md) · [macOS](docs/macos.md) · [Linux](docs/linux.md).
+## Controls
 
-## What's new in 0.3.10
+Open **OPTION → RECOMP OPTION** from the title screen or press **Start** during play. The desktop menu bar stays hidden until you press **F1**.
 
-- Automatic updates from normal GitHub releases, with background downloads, deferred installation and failed-start rollback.
-- No permanent update panel or manual check button in the ROM selector.
-- Fixed a controller input race that could immediately leave pause while Start was held.
-- Native updater checks passed on Windows, macOS and Linux. The reported boss-defeat/orb sound issue remains open.
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Pause or resume gameplay | Enter or click **Resume** while paused | Start |
+| Navigate menus | Arrow keys or point at a row | D-pad |
+| Choose an item | Left click or Space | Cross / A |
+| Go back | Escape or right click | Circle / B |
+| Enter a player name | Type A–Z or spaces, Backspace to delete, Enter to finish | Navigate the on-screen keyboard and choose **Finish** |
 
-## Previously in 0.3.9
+Names use the original eight-character format. In **Name Delete**, double-click the name to confirm deletion.
 
-- Movie playback waits for the next frame without repeatedly restarting disc reads and discarding queued audio.
-- The illustration gallery refreshes correctly, and opening the interview waits for the selection button to be released before accepting a skip.
-- Play and direct game launch now share saves and settings. Existing portable cards are adopted when the destination is empty.
-- **Import card (slot 1)** accepts raw 128 KiB memory cards and backs up an existing card before replacing it.
+**Remapping.** Choose **Controls**, select an action and press its new key, mouse button or gamepad button. Assigning an occupied button swaps the two actions. Keyboard and controller layouts save separately. Press Escape to cancel a binding.
 
-See [extras, saves and movie audio](docs/extras-and-saves.md) for details.
-All three packages share the same game changes. English menus, saved input bindings and the earlier cheat, respawn, SPU transfer and Hard Reset fixes are retained.
+**Display.** Choose 4:3 or experimental 16:9, switch fullscreen or adjust VSync. **F8** toggles widescreen and **F11** toggles fullscreen. The original menus and movies stay in 4:3.
 
-## Controls and cheats
+**Cheats.** Infinite health, hearts, lives and invincibility start disabled each session. **Disable All** clears them together. Falls and instant death still apply. [Cheat behavior](docs/cheats.md)
 
-Press **F1** during play to open the menu.
+## Saves and updates
 
-| Menu | Function |
-| --- | --- |
-| **Controls → Keyboard and gamepad…** | Reassign keyboard keys and controller buttons. Bindings save automatically. |
-| **Reset defaults** | Restore the selected input type and player port. |
-| **Cheats → Invincibility** | Prevent contact damage and knockback. |
-| **Cheats** | Toggle infinite health, hearts or lives, or disable all cheats. |
+Back up your memory cards before upgrading. With the game closed, run `Play.exe --setup`, `./Play --setup` or `open -a "Castlevania Chronicles" --args --setup` to change discs, import a 128 KiB card or open the logs. The standalone launcher checks for [updates](docs/auto-updates.md) in the background.
 
-Cheats start disabled each session. **Falls and instant death still apply**, including with invincibility or infinite health enabled. See [cheat details](docs/cheats.md).
+RecompLauncher and standalone installations keep separate saves. To migrate a card, close the game and copy it into an unused slot in the destination data folder. The default filenames are `carda.sav` and `cardb.sav`.
 
-## Current status
+<details>
+<summary>Portable installations</summary>
 
-- All eight stage overlays are registered. This does not mean every stage or a full playthrough has been validated.
-- The sound-bank wait change is covered by 81 automated cases using the recompiled routine. Full gameplay and listening tests across all platforms remain necessary.
-- The movie audio correction was verified with a 35-second interview run on macOS and compared with independently decoded disc audio. Longer playback and Windows/Linux listening tests remain necessary.
-- Increased CPU use with adaptive VSync was reported on Windows; it is not confirmed fixed.
-- Widescreen remains experimental and disabled by default. Visual corruption and object pop-in have been reported.
-- Saving and physical-controller behavior still need broader testing.
+Keep the application and its data together on a writable drive. Before starting Play, create an empty sibling folder with the installation folder's exact name followed by `.data`. For example, place `CastlevaniaChronicles-win-x64` and `CastlevaniaChronicles-win-x64.data` side by side. On macOS include the full bundle name, for example `Castlevania Chronicles.app.data`.
+
+Move both together. Memory cards, settings, logs and updater state stay in the data folder across application updates. To carry the disc selection between devices, keep the disc on the same drive and select it through Play. To bring existing saves, close the game and copy your memory cards into the data folder before starting.
+
+</details>
+
+## Compatibility
+
+All eight stages have widescreen support. **4:3 is the default**. Wider views can expose scenery seams and abrupt scripted enemy entrances. Enable 16:9 before entering a room to see the earlier enemy activation. [Widescreen notes](docs/widescreen.md)
+
+Gameplay testing has focused on Apple Silicon. The Windows and Linux packages still need native testing with physical controllers, audio devices and boss transitions. Full playthroughs across all three platforms remain unverified. Windows users have reported higher CPU usage with adaptive VSync.
 
 ## Reporting a problem
 
-Use **Open logs** in the launcher and attach `run.log` to an issue. Include:
+Use **Open logs** in disc setup (`--setup`) and attach `run.log` to an issue. Include:
 
 - Your version, OS, CPU and GPU.
 - Original or Arrange mode, stage and the exact steps to reproduce.
@@ -141,9 +127,3 @@ macOS packaging requires Apple's signing and packaging tools. Build outputs are 
 Maintained by [Spicywonda](https://github.com/Spicywonda), using RecompOne and its upstream contributors' work. See the bundled dependency licenses.
 
 Castlevania and the supplied promotional artwork belong to their respective rights holders. This is an unofficial fan project and is not affiliated with or endorsed by Konami. You must provide your own disc image.
-
-## Portable storage
-
-Keep the application and its data together on a writable drive. Before starting Play, create an empty sibling folder with the installation folder's exact name followed by `.data`. For example, place `CastlevaniaChronicles-win-x64` and `CastlevaniaChronicles-win-x64.data` side by side. On macOS include the full bundle name, for example `Castlevania Chronicles.app.data`.
-
-Move both together. Memory cards, settings, logs and updater state stay in the data folder across application updates. To carry the disc selection between devices, keep the disc on the same drive and select it through Play. To bring existing saves, close the game and copy your memory cards into the data folder before starting.

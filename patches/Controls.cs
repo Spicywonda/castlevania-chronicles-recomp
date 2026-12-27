@@ -10,6 +10,7 @@ public static class Controls
     public static void Initialize()
     {
         if (_initialized) return;
+        RecompOne.Runtime.Host.InputManager.DesktopMenu = DesktopMenus.Filter;
         _initialized = true;
         Localization.Merge("""
         {"strings": {
@@ -31,7 +32,6 @@ public sealed class ControlsPopup : Popup
     {
         ImGui.TextWrapped("Choose Keyboard or Gamepad, click a binding, then press the new key or button. Changes are saved automatically.");
         ImGui.Spacing();
-        // Reuse the runtime editor and its per-game persistence for both input paths.
         var input = SettingsRegistry.Sections.FirstOrDefault(section => section.Id == "input");
         if (input != null) input.Draw();
         else ImGui.TextDisabled("Controls are not available yet.");

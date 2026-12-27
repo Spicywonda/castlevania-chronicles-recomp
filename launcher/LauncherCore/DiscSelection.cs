@@ -24,7 +24,7 @@ public static class DiscSelection
             if (extension.Equals(".cue", StringComparison.OrdinalIgnoreCase))
             {
                 var files = File.ReadLines(path).Select(line => CueFile.Match(line)).Where(match => match.Success).ToArray();
-                if (files.Length == 0 || !File.ReadLines(path).Any(line => line.TrimStart().StartsWith("TRACK ", StringComparison.OrdinalIgnoreCase)))
+                if (files.Length == 0 || !File.ReadLines(path).Any(line => Regex.IsMatch(line, @"^\s*TRACK\s+\d+\s+\S+", RegexOptions.IgnoreCase)))
                     return new(null, "The CUE file does not contain valid tracks.");
                 foreach (var match in files)
                 {

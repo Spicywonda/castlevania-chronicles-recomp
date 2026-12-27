@@ -21,7 +21,6 @@ public static class MemoryCardStorage
             {
                 var source = Path.Combine(folder, name);
                 if (!File.Exists(source)) continue;
-                // Legacy cards are copied only into empty slots; originals remain intact.
                 byte[] card;
                 try { card = ReadCard(source); }
                 catch (InvalidDataException error)
@@ -38,7 +37,7 @@ public static class MemoryCardStorage
 
     public static void Import(string source, string destination)
     {
-        var card = ReadCard(source); // Validate before changing anything.
+        var card = ReadCard(source);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destination))!);
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try

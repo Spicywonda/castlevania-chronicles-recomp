@@ -1,0 +1,53 @@
+--- a/RecompOne.Runtime/Host/InputManager.cs
++++ b/RecompOne.Runtime/Host/InputManager.cs
+@@ -12,7 +12,7 @@
+ 
+ namespace RecompOne.Runtime.Host;
+ 
+-internal static unsafe class InputManager
++public static unsafe class InputManager
+ {
+     private static IKeyboard? _keyboard;
+     private static IMouse? _mouse;
+@@ -82,6 +82,17 @@
+         }
+     }
+ 
++    public static string PlayerOneName => _pad0 == null || _sdl == null ? "" :
++        _sdl.GameControllerGetVendor(_pad0) == 0x054c ? "Sony PlayStation" : _sdl.GameControllerNameS(_pad0) ?? "";
++    public static bool MouseDown(MouseButton button) => _mouse?.IsButtonPressed(button) == true;
++    public static Key? PressedKey()
++    {
++        if (_keyboard != null)
++            foreach (var key in _keyboard.SupportedKeys)
++                if (key != Key.Unknown && _keyboard.IsKeyPressed(key)) return key;
++        return null;
++    }
++
+     public static bool IsConnected => _pad0 != null;
+ 
+     public static bool IsPadConnected(int pad)
+@@ -310,6 +321,12 @@
+ 
+         void B(string keyName, ushort bit)
+         {
++            if (keyName.StartsWith("Mouse:", StringComparison.Ordinal))
++            {
++                if (Enum.TryParse<MouseButton>(keyName.AsSpan(6), out var button) && MouseDown(button))
++                    s &= (ushort)~bit;
++                return;
++            }
+             if (Enum.TryParse<Key>(keyName, out var k) && kb.IsKeyPressed(k))
+                 s &= (ushort)~bit;
+         }
+@@ -438,8 +455,10 @@
+         _sdl.GameControllerRumble(_pad0, lo, hi, duration);
+     }
+ 
++    public static volatile bool EditingBindings;
+     private static void OnKeyDown(IKeyboard kb, Key key, int _)
+     {
++        if (EditingBindings && key is Key.F1 or Key.F8 or Key.F11) return;
+         if (key == Key.F1) _topBarToggle = true;
+         if (key == Key.F11) _fullscreenToggle = true;
+ 

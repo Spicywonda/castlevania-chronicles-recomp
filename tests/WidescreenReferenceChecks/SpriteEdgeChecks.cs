@@ -14,7 +14,7 @@ static class SpriteEdgeChecks {
    m.WriteU8(actor+6,flip);m.WriteU8(0x80059286,state);m.WriteU32(actor+0x58,unchecked((uint)(x*256)));m.WriteU32(actor+0x5c,128*256);
    m.WriteU32(table+4,0x80015000);m.WriteU32(0x80015034,0xffffff);m.WriteU32(0x80097ca8,packet);
    var before=m.Ram.Slice((int)(actor&0x1fffff),0xb4).ToArray();
-   Widescreen.Enabled=wide;Display.WideAspect=16f/9f; // Previous frame can still be wide during loading.
+   Widescreen.Enabled=wide;Display.WideAspect=16f/9f;
    var c=new CpuContext{A0=table,A1=actor,SP=0x801ff000,RA=0x80100000};
    CastlevaniaChronicles_stage1.func_80106E3C(c,m);
    bool expected=wide && state is 15 or 20 ? x>=-59&&x<316 : x>=-16&&x<273;

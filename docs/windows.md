@@ -1,31 +1,11 @@
-# Windows preview — 0.3.6
+# Windows x64 · 2.0
 
-Download and extract the win-x64 package. Open **Play.exe**.
-Choose your USA SLUS-01384 CUE or CHD, then click **Play**. Keep CUE and referenced BIN files together.
-You can drop a disc image onto the launcher. It remembers your selection.
+[Download the package](../README.md#download), extract it and open **Play.exe**. Select the USA SLUS-01384 CUE or CHD. The game remembers the verified path and starts directly on future launches.
 
-The runtime is included; no .NET installation is required. Keep the runtime folder beside Play; its contents are internal dependencies.
-Use **Open logs** after a crash and share `run.log`. Disc validation errors are recorded in `validate.log`.
+Keep the entire `runtime` folder next to `Play.exe`.
 
-The build includes all eight stage entrypoints. Full-game completion and the post-bat transition still need gameplay validation on this platform.
-No ROM or game assets are included.
+Press **Start** to change display settings, remap controls or enable cheats. See [Controls](../README.md#controls) for keyboard and mouse shortcuts.
 
-Build: `scripts/publish-windows.sh`.
+For troubleshooting, [open setup](../README.md#saves-and-updates) and choose **Open logs**. Disc checks appear in `validate.log`. The game records performance and audio diagnostics in `run.log`. Review paths and other private details before sharing a log.
 
-## Shared audio update
-
-Version 0.3.5 uses the same audio implementation on Windows, macOS and Linux.
-It also fixes ignored manual SPU uploads, which left the silent audio loop empty.
-The launcher and in-game menus, including Cheats, start in English.
-The output reserve increases from 46.4 to 69.7 ms to tolerate short scheduling stalls,
-while retaining the original mixer cadence and SPU interrupt/DMA synchronization.
-This adds approximately 23 ms of queued audio. `run.log` now includes `[Audio]`
-queue/restart counters to help diagnose any remaining cuts.
-Local playback validation is on macOS; Windows and Linux require device testing.
-See [audio investigation](audio.md) for measurements and limitations.
-
-## Controls and invincibility (0.3.6)
-
-Press **F1 → Controls → Keyboard and gamepad...** to reassign keys and controller buttons. Changes save automatically for this game. Use **Reset defaults** to restore the selected input type and player port.
-
-**F1 → Cheats → Invincibility** prevents contact damage and knockback. It starts disabled each session. Falls and instant death still apply. The same implementation ships on all three platforms.
+Build from source with `scripts/publish-windows.sh` after [recompiling the game](../README.md#building-from-source).

@@ -21,7 +21,6 @@ public sealed class UpdateTransaction {
    if(Directory.Exists(target)||(!existing.Contains(path)&&File.Exists(target)))throw new InvalidDataException("A user file conflicts with the update: "+path);
    operations.Add(new(path,File.Exists(target),replacement.Contains(path)));
   }
-  // Complete signed bundles are exchanged on macOS. Extra user files must remain outside them.
   if(old.Rid=="osx-arm64")InstallManifest.ReadAndValidate(root,old.Rid,Version.Parse(old.Version));
   var work=Path.Combine(Path.GetDirectoryName(root)!,".chronicles-update-"+request.Nonce);
   if(Directory.Exists(work))throw new IOException("An update transaction already exists.");

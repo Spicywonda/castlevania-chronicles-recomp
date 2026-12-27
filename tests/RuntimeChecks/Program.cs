@@ -19,6 +19,21 @@ void Require(bool condition, string message)
     if (!condition) throw new Exception(message);
 }
 
+Check("CUE accepts unquoted BIN and variable whitespace", () =>
+{
+    var dir = Directory.CreateTempSubdirectory();
+    try
+    {
+        var cue = Path.Combine(dir.FullName, "disc.cue");
+        File.WriteAllBytes(Path.Combine(dir.FullName, "game.bin"), new byte[2352 * 2]);
+        File.WriteAllText(cue, "FILE game.bin BINARY\nTRACK\t01 MODE2/2352\nINDEX  01 00:00:01\n");
+        using var image = CueBinImage.Open(cue);
+        Require(image.DataSectors == 1 && image.TrackStartLba(1, out var lba) && lba == 1,
+            "Lost track or sector offset");
+    }
+    finally { dir.Delete(true); }
+});
+
 Check("SPU manual upload preserves bytes, advances and wraps the transfer cursor", () =>
 {
     var spu = new Spu();
@@ -35,6 +50,28 @@ Check("SPU manual upload preserves bytes, advances and wraps the transfer cursor
     spu.WriteReg16(0x1F801DA6, 0x200);
     spu.WriteReg16(0x1F801DA8, 0x0700);
     Require(spu.Ram[0x1001] == 7, "Reprogramming the transfer address did not reset the cursor");
+});
+Check("SPU plays all 28 samples before ending a one-block effect", () =>
+{
+    var spu = new Spu();
+    spu.Ram[0x1001] = 1;
+    Array.Fill(spu.Ram, (byte)0x44, 0x1002, 14);
+    spu.WriteReg16(Control, 0xC000);
+    spu.WriteReg16(0x1F801D80, 0x3FFF);
+    spu.WriteReg16(0x1F801C00, 0x3FFF);
+    spu.WriteReg16(0x1F801C04, 0x1000);
+    spu.WriteReg16(0x1F801C06, 0x200);
+    spu.WriteReg16(0x1F801C08, 0x000F);
+    spu.WriteReg16(0x1F801D88, 1);
+    var output = new short[54];
+    spu.Mix(output, 27);
+    Require((spu.ReadReg16(0x1F801D9C) & 1) == 0, "ENDX signalled before playback finished");
+    Require(output.Any(x => x != 0), "Final block muted");
+    spu.Mix(new short[2], 1);
+    Require((spu.ReadReg16(0x1F801D9C) & 1) != 0, "Missing ENDX at block boundary");
+    Array.Clear(output);
+    spu.Mix(output, 27);
+    Require(output.All(x => x == 0), "One-shot kept playing");
 });
 Check("Manually uploaded silent loop cannot enter the music IRQ buffer", () =>
 {

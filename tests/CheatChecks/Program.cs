@@ -99,7 +99,7 @@ PSMemory ContactScene(byte stage=0, byte state=15, byte mode=0) {
     var m=Playing(state,stage);
     m.WriteU8(0x80059243,mode);
     for(uint i=0;i<24;i++) { m.WriteU8(0x80059170+i,2); m.WriteU8(0x80010580+i,2); }
-    m.WriteU8(0x80060002,2); // Enemy timer must still tick while invincible.
+    m.WriteU8(0x80060002,2);
     m.WriteU16(0x8005A820,1);
     return m;
 }

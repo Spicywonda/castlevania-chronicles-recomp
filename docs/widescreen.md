@@ -1,4 +1,4 @@
-# Experimental first-stage widescreen
+# Experimental widescreen for stages 1–8
 
 **Current status:** opt-in and incomplete. The user reported corrupted imagery and objects appearing or disappearing at the side margins. A successful build or passing patch-state checks does not demonstrate correct rendering.
 
@@ -8,7 +8,7 @@ The goal is a 16:9 view with more scenery visible, original sprite proportions, 
 CHRONICLES_WIDESCREEN=1 ./scripts/run-macos.sh
 ```
 
-Open the in-game menu with F1, then choose **Graphics → Widescreen (16:9, experimental)**. The same option is available in **System → Settings → Display**. F8 also toggles it; the choice is saved automatically and applies on the next game frame. A saved choice takes precedence over the environment variable. The default is 4:3. Menus retain 4:3 and HUD elements retain their central positions. The extension is restricted to the `stage1` overlay and gameplay states 15–22 with stage index 0. Introduction, loading and menu states retain 4:3. Background, terrain and actor margins share the gameplay guard, including when a previous frame still had a wide viewport.
+Choose **OPTION → RECOMP OPTION → ASPECT RATIO → 16:9** in the original game menu. Alternatively, open the in-game menu with F1, then choose **Graphics → Widescreen (16:9, experimental)**. The same option is available in **System → Settings → Display**. F8 also toggles it; the choice is saved automatically and applies on the next game frame. A saved choice takes precedence over the environment variable. The default is 4:3. Menus retain 4:3 and HUD elements retain their central positions. The active overlay must match the stage index (0–7) and gameplay state (15–22). Each stage uses its own overlay size for terrain and background calls. The outdoor camera adjustment is specific to stage 1. Introduction, loading and menu states retain 4:3. Background, terrain and actor margins share the gameplay guard, including when a previous frame still had a wide viewport.
 
 ## Rendering approach
 
@@ -24,7 +24,9 @@ The September 21 experiment uses `scripts/patch-sprite-visibility.py` before com
 
 Other entries include timers, particle movement, or unverified destinations and retain their original limits. Both copies of the delay-slot instructions and their PGXP tracking are preserved. Disabling the experiment with F8 also disables these margins.
 
-Enemy activation, updates, and removal are unchanged. Extending draw limits alone cannot guarantee that enemies or objects exist in the newly visible area.
+The shared horizontal actor loader now tests the displayed viewport at room entry and during normal scrolling. It retains 32 pixels of preparation space beyond each edge. At a centered camera the activation limits move from -32 and 288 to -75 and 331. At room ends the test follows only the distance the displayed view actually moves. Vertical scrolling keeps the original thresholds.
+
+This activates some enemies and other actors earlier, so their movement or attacks may start earlier. Enabling 16:9 halfway through a room can miss actors whose new threshold has already passed. Enable it before entering the room for testing.
 
 ## Remaining validation
 
@@ -126,3 +128,11 @@ The test captures and rendered copyrighted game imagery are not repository asset
 This verifies static views of this room, not every room transition, boss or
 platform. Further room profiles and native Windows/Linux visual checks remain
 required before calling widescreen complete or publishing 1.0.
+
+## 2.0
+
+All eight gameplay overlays now use the room limits read by the original camera routine at 80017CE0. The renderer shifts only world geometry and keeps the game camera, collision coordinates and HUD unchanged. Narrow rooms are centered. Rooms with only 256 pixels of terrain can still have empty side areas. A fixed outdoor-room fallback covers the first frame before the bounds are initialized.
+
+The stage 2 translucent layer uses its original vertical wrap, horizontal flip and blend command. The shared actor renderer admits the five known drawing handlers. Two handlers change counters or retire objects during drawing. Outside the original horizontal range, these work on a temporary copy of the actor. Actors created by scripted triggers can still appear inside the extended view.
+
+Reference checks use synthetic maps with the recompiled routines. They exercise both ends of the camera range, nonzero room origins, nested draws, tile flips and session transitions. These checks do not verify every room's artwork.

@@ -18,7 +18,6 @@ static class ViewportChecks
         }
         const uint packet = 0x80016000;
         m.WriteU32(0x80097ca8, packet);
-        // A texture page command followed by a textured quad in one packet.
         m.WriteU32(packet, 0x0aFFFFFF); m.WriteU32(packet + 4, 0xe1000000); m.WriteU32(packet + 8, 0x2c808080);
         for (uint i = 0; i < 4; i++) { m.WriteU16(packet + 12 + i*8, (ushort)(i*32)); m.WriteU16(packet + 14 + i*8, 100); }
         using (WorldViewport.Begin(m)) { m.WriteU32(0x80097ca8, packet + 44); }
@@ -58,7 +57,6 @@ static class ViewportChecks
             }
             if (opcode >= 0x60 && (opcode & 0x18) == 0) words.Add(0x00200020);
             uint size = (uint)(words.Count + 1) * 4;
-            // Two consecutive DMA packets protect traversal as well as parsing.
             for (uint packet = start; packet < start + size * 2; packet += size)
             {
                 m.WriteU32(packet, (uint)words.Count << 24 | 0xffffff);
@@ -77,7 +75,6 @@ static class ViewportChecks
                         throw new Exception($"Primitive {opcode:X} corrupted word {i}, shift {shift}");
                 }
             }
-            // Missing final word must leave the entire malformed packet intact.
             m.WriteU32(start, (uint)(words.Count - 1) << 24 | 0xffffff);
             for (int i = 0; i < words.Count; i++) m.WriteU32(start + 4 + (uint)i * 4, words[i]);
             m.WriteU32(0x80097ca8, start);

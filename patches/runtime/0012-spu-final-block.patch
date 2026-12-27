@@ -1,0 +1,50 @@
+--- a/RecompOne.Runtime/Hardware/Spu.cs
++++ b/RecompOne.Runtime/Hardware/Spu.cs
+@@ -124,6 +124,7 @@
+         public int AdsrCycleCount;
+         public bool EndX;
+         public bool IgnoreLoop;
++        public byte BlockFlags;
+         public bool HasBlock;
+ 
+         public int Old, Older;
+@@ -831,7 +832,7 @@
+             if (v.PitchCounter >> 12 >= 28)
+             {
+                 v.PitchCounter -= 28u << 12;
+-                DecodeBlock(v, i);
++                AdvanceBlock(v, i);
+             }
+ 
+             prevOutx = amp;
+@@ -926,18 +927,26 @@
+ 
+         v.CurAddr += 16;
+ 
+-        if ((flags & 1) != 0)
++        // Decoding fills the interpolation buffer. ENDX and release belong
++        // at the playback boundary, after the final sample has been mixed.
++        v.BlockFlags = flags;
++    }
++
++    private void AdvanceBlock(Voice v, int index)
++    {
++        if ((v.BlockFlags & 1) != 0)
+         {
+             v.EndX = true;
+             _endx |= 1u << index;
+             v.CurAddr = (uint)v.RepeatAddr << 3;
+-
+-            if ((flags & 2) == 0)
++            if ((v.BlockFlags & 2) == 0)
+             {
+                 v.AdsrVol = 0;
+-                v.Phase = AdsrPhase.Release;
++                v.Phase = AdsrPhase.Off;
++                return;
+             }
+         }
++        DecodeBlock(v, index);
+     }
+ 
+     [MethodImpl(MethodImplOptions.AggressiveInlining)]

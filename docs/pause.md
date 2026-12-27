@@ -24,3 +24,7 @@ included in the already published 0.3.9 archives.
 
 The same issue also reports incorrect boss-defeat/orb sound effects. That audio
 report is separate and is not claimed fixed by this input change.
+
+## 2.0.0 pause options
+
+The game enters its original pause loop at 80018348. A presentation callback draws the settings and cheats over the last frame while the game remains paused. The boot menu and pause view share navigation and settings. Press Start to resume from either page. Circle backs out of Cheats and resumes from the top page. Cross activates the highlighted item. Changes to aspect ratio take effect when the game renders again.

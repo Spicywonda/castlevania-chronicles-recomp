@@ -26,8 +26,6 @@ static class RoomEdgeChecks
             m.WriteU16(bg + 12, 768); m.WriteU16(bg + 14, 32);
             m.WriteU32(bg + 16, 0x808080); m.WriteU32(bg + 20, map);
             m.WriteU16(map + 2, 32); m.WriteU16(map + 4, 8); m.WriteU32(map + 8, tiles);
-            // Include distinctive data after the map: the original 9x9 loop reads it,
-            // but the original viewport hides it. Wide output must not expose it.
             for (uint i = 0; i < 32 * 12; i++)
             {
                 m.WriteU16(tiles + i * 8, (ushort)(i + 1));

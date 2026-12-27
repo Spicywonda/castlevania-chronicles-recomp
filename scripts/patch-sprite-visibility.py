@@ -61,7 +61,6 @@ def main():
         if path not in originals:
             originals[path] = path.read_text()
         source = pending.get(path, originals[path])
-        # Migrate previous generated patches before verifying their instructions.
         source = re.sub(r"Chronicles\.Widescreen\.SpriteMargin\b", margin, source)
         pending[path] = transform(source, function, edits)
     for filename, function in [("main.cs", "func_80022118"),
@@ -75,6 +74,20 @@ def main():
             if source.count(signature) != 1:
                 raise ValueError(f"Missing world drawing scope: {function}")
             pending[path] = source.replace(signature, insertion)
+    for address in ("80026AC8", "800241A4"):
+        routine = f"CastlevaniaChronicles_main.func_{address}"
+        path = ROOT / "generated/main.cs"
+        pending[path] = transform(pending[path], "func_80022118", [
+            (f"{routine}(c, m);", f"Chronicles.StageLayers.DrawActor(c, m, {routine});", 1)
+        ])
+    path = ROOT / "generated/main.cs"
+    for label, method in [("800270A4", "Scroll"), ("80027328", "Initial")]:
+        anchor = f"        L{label}: ;"
+        hook = anchor + f"\n        Chronicles.EnemyEntry.{method}(c, m);"
+        if pending[path].count(anchor) != 1:
+            raise ValueError(f"Missing actor entry branch: {label}")
+        if hook not in pending[path]:
+            pending[path] = pending[path].replace(anchor, hook)
     updated = 0
     for path, result in pending.items():
         if result != originals[path]:
